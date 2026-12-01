@@ -1,0 +1,6 @@
+<select class="form-control"
+        ng-model="selectedId"
+        ng-change="changed()"
+        ng-options="d.id as d.name for d in devices">
+    <option value="">{{ placeholder || "-- Select Device --" }}</option>
+</select>

@@ -1,0 +1,6 @@
+<select class="form-control"
+        ng-model="selectedId"
+        ng-change="changed()"
+        ng-options="p.id as p.number for p in phoneNumbers">
+    <option value="">{{ placeholder || "-- Select Phone Number --" }}</option>
+</select>

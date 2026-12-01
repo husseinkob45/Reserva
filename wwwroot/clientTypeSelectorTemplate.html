@@ -1,0 +1,6 @@
+<select class="form-control"
+        ng-model="selectedId"
+        ng-change="changed()"
+        ng-options="t.value as t.label for t in types">
+    <option value="">{{ placeholder || "-- Select Type --" }}</option>
+</select>

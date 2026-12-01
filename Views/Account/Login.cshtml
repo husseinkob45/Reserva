@@ -1,0 +1,124 @@
+@model DevicesApp.Models.LoginViewModel
+@addTagHelper *, Microsoft.AspNetCore.Mvc.TagHelpers
+@{
+    ViewData["Title"] = "Sign in - Reserva";
+}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Sign in - Reserva</title>
+    <script>
+        try {
+            document.documentElement.classList.toggle("dark-mode", window.localStorage.getItem("reserva.darkMode") === "true");
+        } catch (error) { /* Use the default light theme when storage is unavailable. */ }
+    </script>
+    <link rel="stylesheet" href="https://maxcdn.bootstrapcdn.com/bootstrap/3.3.7/css/bootstrap.min.css" />
+    <link rel="stylesheet" href="~/styles.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/login.css" asp-append-version="true" />
+    <script src="https://ajax.googleapis.com/ajax/libs/angularjs/1.8.3/angular.min.js"></script>
+    <script src="~/loginApp.js" asp-append-version="true"></script>
+</head>
+<body class="reserva-login" ng-app="loginApp">
+    <main class="auth-shell" ng-controller="LoginCtrl as vm">
+        <section class="auth-brand" aria-labelledby="brand-heading">
+            <a class="auth-wordmark" href="/" aria-label="Reserva home"><span class="auth-monogram" aria-hidden="true">R</span> Reserva</a>
+            <div class="auth-brand-content">
+                <span class="auth-eyebrow">DEVICE MANAGEMENT, CONNECTED</span>
+                <h2 id="brand-heading">Your operations.<br />One clear view.</h2>
+                <p>Bring your devices, clients and reservations together in one organized workspace.</p>
+                <div class="auth-workspace" aria-hidden="true">
+                    <div class="auth-workspace-title"><span class="auth-status-dot"></span> Reserva workspace <span class="auth-workspace-detail">OVERVIEW</span></div>
+                    <div class="auth-flow"><span class="glyphicon glyphicon-hdd"></span><div><strong>Devices</strong><small>Your inventory, organized</small></div><span class="glyphicon glyphicon-ok"></span></div>
+                    <div class="auth-flow"><span class="glyphicon glyphicon-user"></span><div><strong>Clients</strong><small>Your relationships, connected</small></div><span class="glyphicon glyphicon-ok"></span></div>
+                    <div class="auth-flow"><span class="glyphicon glyphicon-calendar"></span><div><strong>Reservations</strong><small>Your activity, in focus</small></div><span class="glyphicon glyphicon-ok"></span></div>
+                </div>
+            </div>
+            <p class="auth-brand-footer">A focused workspace. A smoother working day.</p>
+        </section>
+        <section class="auth-form-side" aria-labelledby="login-heading">
+            <div class="auth-form-container" id="login-panel">
+                <div class="auth-heading">
+                    <span class="auth-eyebrow">WELCOME TO RESERVA</span>
+                    <h1 id="login-heading">Welcome back.</h1>
+                    <p>Sign in to your administrator workspace.</p>
+                </div>
+
+                @if (ViewData["LoggedOut"] is true)
+                {
+                    <div class="auth-notice auth-notice-success" role="status">You have been signed out.</div>
+                }
+
+                @if (!ViewData.ModelState.IsValid)
+                {
+                    <div class="auth-notice auth-notice-error" role="alert">
+                        @Html.ValidationSummary(false, "", new { @class = "validation-summary" })
+                    </div>
+                }
+
+                @using (Html.BeginForm("Login", "Account", FormMethod.Post, new { @class = "auth-form" }))
+                {
+                    @Html.AntiForgeryToken()
+                    @Html.HiddenFor(model => model.ReturnUrl)
+
+                    <div class="form-group">
+                        <label for="Username">Username</label>
+                        @Html.TextBoxFor(
+                            model => model.Username,
+                            new
+                            {
+                                @class = "form-control auth-input",
+                                autocomplete = "username",
+                                required = "required",
+                                minlength = "3",
+                                maxlength = "128",
+                                placeholder = "Enter your username"
+                            })
+                    </div>
+                    <div class="form-group">
+                        <label for="Password">Password</label>
+                        <div class="auth-password-field">
+                            @Html.PasswordFor(
+                                model => model.Password,
+                                new
+                                {
+                                    @class = "form-control auth-input",
+                                    autocomplete = "current-password",
+                                    required = "required",
+                                    minlength = "10",
+                                    placeholder = "Enter your password"
+                                })
+                            <button class="password-toggle" type="button" aria-label="Show password" aria-pressed="false">
+                                <span class="glyphicon glyphicon-eye-open" aria-hidden="true"></span>
+                            </button>
+                        </div>
+                    </div>
+                    <button class="btn btn-primary btn-block auth-submit" type="submit">
+                        <span>Sign in</span>
+                        <span class="glyphicon glyphicon-arrow-right" aria-hidden="true"></span>
+                    </button>
+                }
+                <p class="auth-footer">Authorized administrators only</p>
+                <p class="auth-support-note">Use the administrator credentials provided by your organization.</p>
+            </div>
+        </section>
+    </main>
+    <script>
+        (function () {
+            var toggle = document.querySelector(".password-toggle");
+            var password = document.getElementById("Password");
+
+            toggle.addEventListener("click", function () {
+                var isVisible = password.type === "text";
+                password.type = isVisible ? "password" : "text";
+                toggle.setAttribute("aria-pressed", String(!isVisible));
+                toggle.setAttribute("aria-label", isVisible ? "Show password" : "Hide password");
+                toggle.querySelector("span").className = isVisible
+                    ? "glyphicon glyphicon-eye-open"
+                    : "glyphicon glyphicon-eye-close";
+            });
+        })();
+    </script>
+</body>
+</html>

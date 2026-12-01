@@ -1,0 +1,1261 @@
+@{
+    ViewData["Title"] = "Reserva Dashboard";
+}
+<!DOCTYPE html>
+<html lang="en" ng-app="adminApp">
+
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Reserva Dashboard</title>
+
+    <script>
+        if (window.localStorage.getItem("reserva.darkMode") === "true") {
+            document.documentElement.classList.add("dark-mode");
+        }
+    </script>
+    <link rel="stylesheet" href="https://maxcdn.bootstrapcdn.com/bootstrap/3.3.7/css/bootstrap.min.css" />
+    <link rel="stylesheet" href="~/styles.css?v=20261112-copilot-v2" />
+    <link rel="stylesheet" href="~/workspace.css?v=20261112-phase1" />
+    <link rel="stylesheet" href="~/chat.css?v=20261112-ai-scroll-root" />
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+    <script src="https://ajax.googleapis.com/ajax/libs/angularjs/1.4.8/angular.min.js"></script>
+    <script src="https://ajax.googleapis.com/ajax/libs/angularjs/1.4.8/angular-animate.min.js"></script>
+    <script src="https://ajax.googleapis.com/ajax/libs/angularjs/1.4.8/angular-touch.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/angular-ui-bootstrap/0.14.3/ui-bootstrap-tpls.min.js"></script>
+
+    <!-- App Logic -->
+    <script src="~/app.js?v=20261112-structured-responses"></script>
+    <script src="~/dashboardApp.js?v=20261114-fast-loading"></script>
+    <script src="~/devicesApp.js?v=20261114-fast-loading"></script>
+    <script src="~/clientsApp.js?v=20261114-fast-loading"></script>
+    <script src="~/phoneNumbersApp.js?v=20261114-fast-loading"></script>
+    <script src="~/reservationsApp.js?v=20261114-fast-loading"></script>
+    <script src="~/devicesReportApp.js"></script>
+    <script src="~/clientsReportApp.js"></script>
+    
+    <!-- Directives -->
+    <script src="~/directives/deviceSelector.js"></script>
+    <script src="~/directives/clientTypeSelector.js"></script>
+    <script src="~/directives/clientSelector.js"></script>
+    <script src="~/directives/phoneNumberSelector.js"></script>
+</head>
+
+<body ng-controller="MainCtrl as main" ng-class="{ 'ai-workspace-page': main.tab === 'aiworkspace' }">
+
+    <!-- ============ TOP BAR ============ -->
+    <div class="topbar">
+        <button class="btn btn-link sidebar-toggle" ng-click="main.toggleSidebar()"
+                ng-attr-aria-label="{{ main.sidebarCollapsed ? 'Expand sidebar' : 'Collapse sidebar' }}"
+                ng-attr-aria-expanded="{{ !main.sidebarCollapsed }}">
+            <span class="glyphicon"
+                  aria-hidden="true"
+                  ng-class="main.sidebarCollapsed ? 'glyphicon-menu-hamburger' : 'glyphicon-menu-left'"></span>
+        </button>
+        <span class="topbar-title"><span class="brand-symbol" aria-hidden="true">R</span> Reserva</span>
+        <span class="workspace-label">Device management <span>/</span> Workspace</span>
+        <button type="button" class="theme-toggle" ng-click="main.setDarkMode(!main.darkMode)"
+                ng-attr-aria-label="{{ main.darkMode ? 'Switch to light mode' : 'Switch to dark mode' }}" ng-attr-aria-pressed="{{ main.darkMode }}">
+            <span class="glyphicon" ng-class="main.darkMode ? 'glyphicon-certificate' : 'glyphicon-adjust'" aria-hidden="true"></span>
+        </button>
+        <div class="dropdown profile-dropdown" dropdown>
+            <button type="button" class="btn btn-link profile-dropdown-toggle" dropdown-toggle
+                    aria-haspopup="true" aria-expanded="false">
+                <span class="glyphicon glyphicon-user" aria-hidden="true"></span>
+                <span class="signed-in-user">@User.Identity?.Name</span>
+                <span class="caret" aria-hidden="true"></span>
+            </button>
+            <ul class="dropdown-menu dropdown-menu-right" role="menu">
+                <li role="presentation">
+                    <a href="#" role="menuitem"
+                       ng-click="$event.preventDefault(); main.openChangePasswordModal()">Change Password</a>
+                </li>
+                <li role="presentation">
+                    <a href="#" role="menuitem"
+                       ng-click="$event.preventDefault(); main.showTab('settings')">Settings</a>
+                </li>
+                <li class="divider" role="separator"></li>
+                <li role="presentation">
+                    <form class="profile-logout-form" method="post" action="/Account/Logout">
+                        @Html.AntiForgeryToken()
+                        <button class="profile-menu-action" type="submit" role="menuitem">Sign Out</button>
+                    </form>
+                </li>
+            </ul>
+        </div>
+    </div>
+
+    <div class="dashboard-notice"
+         ng-if="main.message"
+         ng-class="'dashboard-notice-' + main.message.type"
+         role="{{ main.message.type === 'error' ? 'alert' : 'status' }}">
+        <span class="glyphicon"
+              ng-class="main.message.type === 'error' ? 'glyphicon-exclamation-sign' : 'glyphicon-ok-sign'"
+              aria-hidden="true"></span>
+        <span class="dashboard-notice-text">{{ main.message.text }}</span>
+        <button type="button" class="dashboard-notice-close" aria-label="Dismiss message"
+                ng-click="main.dismissMessage()">&times;</button>
+    </div>
+
+    <!-- ============ SIDEBAR ============ -->
+    <nav class="sidebar" aria-label="Dashboard sections"
+         ng-class="{ 'collapsed': main.sidebarCollapsed }">
+        <div class="sidebar-heading" ng-if="!main.sidebarCollapsed">WORKSPACE</div>
+        <ul>
+            <li role="none">
+                <button type="button" class="sidebar-link"
+                        ng-class="{ active: main.tab === 'dashboard' }"
+                        ng-click="main.showTab('dashboard')"
+                        ng-attr-aria-current="{{ main.tab === 'dashboard' ? 'page' : undefined }}">
+                    <span class="glyphicon glyphicon-dashboard" aria-hidden="true"></span>
+                    <span class="nav-label" ng-if="!main.sidebarCollapsed">Dashboard</span>
+                    <span class="sr-only" ng-if="main.sidebarCollapsed">Dashboard</span>
+                </button>
+            </li>
+            <li role="none">
+                <button type="button" class="sidebar-link"
+                        ng-class="{ active: main.tab === 'devices' }"
+                        ng-click="main.showTab('devices')"
+                        ng-attr-aria-current="{{ main.tab === 'devices' ? 'page' : undefined }}">
+                    <span class="glyphicon glyphicon-hdd" aria-hidden="true"></span>
+                    <span class="nav-label" ng-if="!main.sidebarCollapsed">Devices</span>
+                    <span class="sr-only" ng-if="main.sidebarCollapsed">Devices</span>
+                </button>
+            </li>
+            <li role="none">
+                <button type="button" class="sidebar-link"
+                        ng-class="{ active: main.tab === 'clients' }"
+                        ng-click="main.showTab('clients')"
+                        ng-attr-aria-current="{{ main.tab === 'clients' ? 'page' : undefined }}">
+                    <span class="glyphicon glyphicon-user" aria-hidden="true"></span>
+                    <span class="nav-label" ng-if="!main.sidebarCollapsed">Clients</span>
+                    <span class="sr-only" ng-if="main.sidebarCollapsed">Clients</span>
+                </button>
+            </li>
+            <li role="none">
+                <button type="button" class="sidebar-link"
+                        ng-class="{ active: main.tab === 'phonenumbers' }"
+                        ng-click="main.showTab('phonenumbers')"
+                        ng-attr-aria-current="{{ main.tab === 'phonenumbers' ? 'page' : undefined }}">
+                    <span class="glyphicon glyphicon-earphone" aria-hidden="true"></span>
+                    <span class="nav-label" ng-if="!main.sidebarCollapsed">Phone Numbers</span>
+                    <span class="sr-only" ng-if="main.sidebarCollapsed">Phone Numbers</span>
+                </button>
+            </li>
+            <li role="none">
+                <button type="button" class="sidebar-link"
+                        ng-class="{ active: main.tab === 'reservations' }"
+                        ng-click="main.showTab('reservations')"
+                        ng-attr-aria-current="{{ main.tab === 'reservations' ? 'page' : undefined }}">
+                    <span class="glyphicon glyphicon-calendar" aria-hidden="true"></span>
+                    <span class="nav-label" ng-if="!main.sidebarCollapsed">Reservations</span>
+                    <span class="sr-only" ng-if="main.sidebarCollapsed">Reservations</span>
+                </button>
+            </li>
+            <li class="nav-group-item"
+                ng-class="{ expanded: main.reportsExpanded && !main.sidebarCollapsed }">
+                <button type="button" class="nav-group-toggle"
+                        ng-class="{ active: main.tab === 'clientsreport' || main.tab === 'devicesreport' }"
+                        ng-click="main.toggleReports()"
+                        ng-attr-aria-expanded="{{ main.reportsExpanded && !main.sidebarCollapsed }}">
+                    <span class="glyphicon glyphicon-stats" aria-hidden="true"></span>
+                    <span class="nav-label" ng-if="!main.sidebarCollapsed">Reports</span>
+                    <span class="sr-only" ng-if="main.sidebarCollapsed">Reports</span>
+                    <span class="glyphicon glyphicon-menu-down nav-group-caret"
+                          ng-if="!main.sidebarCollapsed"></span>
+                </button>
+                <ul class="nav-submenu" ng-if="main.reportsExpanded && !main.sidebarCollapsed">
+                    <li role="none">
+                        <button type="button" class="sidebar-link"
+                                ng-class="{ active: main.tab === 'clientsreport' }"
+                                ng-click="main.showTab('clientsreport')"
+                                ng-attr-aria-current="{{ main.tab === 'clientsreport' ? 'page' : undefined }}">
+                            <span class="glyphicon glyphicon-user" aria-hidden="true"></span>
+                            <span class="nav-label">Clients Report</span>
+                        </button>
+                    </li>
+                    <li role="none">
+                        <button type="button" class="sidebar-link"
+                                ng-class="{ active: main.tab === 'devicesreport' }"
+                                ng-click="main.showTab('devicesreport')"
+                                ng-attr-aria-current="{{ main.tab === 'devicesreport' ? 'page' : undefined }}">
+                            <span class="glyphicon glyphicon-hdd" aria-hidden="true"></span>
+                            <span class="nav-label">Devices Report</span>
+                        </button>
+                    </li>
+                </ul>
+            </li>
+            <li role="none">
+                <button type="button" class="sidebar-link"
+                        ng-class="{ active: main.tab === 'settings' }"
+                        ng-click="main.showTab('settings')"
+                        ng-attr-aria-current="{{ main.tab === 'settings' ? 'page' : undefined }}">
+                    <span class="glyphicon glyphicon-cog" aria-hidden="true"></span>
+                    <span class="nav-label" ng-if="!main.sidebarCollapsed">Settings</span>
+                    <span class="sr-only" ng-if="main.sidebarCollapsed">Settings</span>
+                </button>
+            </li>
+        </ul>
+        <div class="sidebar-chat">
+            <button type="button" class="sidebar-link sidebar-chat-link"
+                    ng-click="main.showTab('aiworkspace')"
+                    ng-class="{ active: main.tab === 'aiworkspace' }"
+                    ng-attr-aria-current="{{ main.tab === 'aiworkspace' ? 'page' : undefined }}">
+                <span class="glyphicon glyphicon-comment" aria-hidden="true"></span>
+                <span class="nav-label" ng-if="!main.sidebarCollapsed">AI Workspace</span>
+                <span class="sr-only" ng-if="main.sidebarCollapsed">AI Workspace</span>
+            </button>
+        </div>
+    </nav>
+
+    <!-- ============ MAIN CONTENT ============ -->
+    <main class="content" ng-class="{ 'collapsed': main.sidebarCollapsed, 'ai-workspace-active': main.tab === 'aiworkspace' }">
+
+        <!-- ===== Dashboard Section ===== -->
+        <div class="overview" ng-show="main.tab === 'dashboard'" ng-controller="DashboardCtrl as vm">
+            <div class="page-header">
+                <div><span class="eyebrow">WORKSPACE OVERVIEW</span>
+                <h2>Your operations, at a glance.</h2>
+                <p class="text-muted">Monitor your inventory and explore reservation activity.</p></div>
+                <span class="overview-badge"><span class="glyphicon glyphicon-dashboard" aria-hidden="true"></span> Dashboard</span>
+            </div>
+
+            <div ng-if="vm.loading" class="loading-state" role="status" aria-live="polite">
+                <span class="loading-spinner" aria-hidden="true"></span> Loading dashboard summary...
+            </div>
+
+            <div class="analytics-error" ng-if="!vm.loading && vm.summaryError" role="alert">
+                <span>{{ vm.summaryError }}</span>
+                <button type="button" class="btn btn-default" ng-click="vm.fetchSummary()">Retry</button>
+            </div>
+            <div ng-if="!vm.loading && !vm.summaryError">
+                <div class="dashboard-cards">
+                    <div class="metric-slot">
+                        <div class="dash-card">
+                            <span class="dash-icon dash-icon-blue glyphicon glyphicon-hdd" aria-hidden="true"></span>
+                            <div class="dash-card-content">
+                                <div class="dash-card-value">{{ vm.summary.totalDevices }}</div>
+                                <div class="dash-card-label">Total devices</div><p class="metric-description">Registered in your inventory</p>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="metric-slot">
+                        <div class="dash-card">
+                            <span class="dash-icon dash-icon-green glyphicon glyphicon-user" aria-hidden="true"></span>
+                            <div class="dash-card-content">
+                                <div class="dash-card-value">{{ vm.summary.totalClients }}</div>
+                                <div class="dash-card-label">Total clients</div><p class="metric-description">Clients in your workspace</p>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="metric-slot">
+                        <div class="dash-card">
+                            <span class="dash-icon dash-icon-yellow glyphicon glyphicon-calendar" aria-hidden="true"></span>
+                            <div class="dash-card-content">
+                                <div class="dash-card-value">{{ vm.summary.activeReservations }}</div>
+                                <div class="dash-card-label">Active reservations</div><p class="metric-description">Currently open reservations</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="dashboard-panels">
+                <div class="dashboard-chart-row">
+                    <div class="col-xs-12">
+                        <div class="chart-container">
+                            <div class="panel-heading-custom"><span class="eyebrow">INVENTORY</span><h3>Workspace totals</h3><p>Devices, clients and active reservations.</p></div>
+                            <div class="chart-canvas-container">
+                                <canvas id="dashboardChart" aria-label="Workspace totals: devices, clients and active reservations" role="img"></canvas>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="dashboard-analytics-row">
+                    <div class="col-xs-12">
+                        <div class="chart-container">
+                            <div class="analytics-heading">
+                                <div>
+                                    <span class="eyebrow">RESERVATIONS</span><h3>Activity &amp; device usage</h3>
+                                    <p class="text-muted">Reservation activity and device usage.</p>
+                                </div>
+                                <label class="analytics-range">
+                                    <span>Time range</span>
+                                    <select class="form-control" ng-model="vm.timeRange"
+                                            ng-options="range.value as range.label for range in vm.timeRanges"
+                                            ng-change="vm.applyTimeRange()"></select>
+                                </label>
+                            </div>
+
+                            <div class="analytics-error" ng-if="vm.analyticsError" role="alert">
+                                <span>{{ vm.analyticsError }}</span>
+                                <button type="button" class="btn btn-default" ng-click="vm.loadAnalytics()">
+                                    <span class="glyphicon glyphicon-refresh" aria-hidden="true"></span> Retry
+                                </button>
+                            </div>
+                            <div ng-if="vm.analyticsLoading && !vm.analyticsError" class="analytics-loading"
+                                 role="status" aria-live="polite">
+                                <span class="loading-spinner" aria-hidden="true"></span> Loading reservation analytics...
+                            </div>
+
+                            <div ng-if="!vm.analyticsLoading && !vm.analyticsError">
+                                <div class="quick-insights">
+                                    <button type="button" class="quick-insight"
+                                            ng-click="vm.openActiveReservations()">
+                                        <span class="quick-insight-label">Active in range</span>
+                                        <strong>{{ vm.analytics.activeCount }}</strong>
+                                        <span class="quick-insight-action">Review active reservations
+                                            <span class="glyphicon glyphicon-arrow-right" aria-hidden="true"></span>
+                                        </span>
+                                    </button>
+                                    <button type="button" class="quick-insight"
+                                            ng-click="vm.openPeriodReservations()">
+                                        <span class="quick-insight-label">Reservations in range</span>
+                                        <strong>{{ vm.analytics.reservationCount }}</strong>
+                                        <span class="quick-insight-action">View matching reservations
+                                            <span class="glyphicon glyphicon-arrow-right" aria-hidden="true"></span>
+                                        </span>
+                                    </button>
+                                    <button type="button" class="quick-insight"
+                                            ng-click="vm.openDeviceInsight(vm.analytics.topDevice.deviceName)"
+                                            ng-disabled="!vm.analytics.topDevice">
+                                        <span class="quick-insight-label">Most-used device</span>
+                                        <strong class="quick-insight-device">{{ vm.analytics.topDevice.deviceName || 'No activity' }}</strong>
+                                        <span class="quick-insight-action">
+                                            {{ vm.analytics.topDevice.count || 0 }} reservations · Explore device
+                                            <span class="glyphicon glyphicon-arrow-right" aria-hidden="true"></span>
+                                        </span>
+                                    </button>
+                                </div>
+
+                                <div class="chart-canvas-container usage-chart-canvas">
+                                    <canvas id="deviceUsageChart" aria-label="Reservations by device" role="img"></canvas>
+                                </div>
+                                <p class="analytics-empty" ng-if="vm.analytics.deviceUsage.length === 0">
+                                    No reservations were recorded for this time range.
+                                </p>
+                                <p class="analytics-chart-hint" ng-if="vm.analytics.deviceUsage.length > 0">
+                                    Select a bar to open that device.
+                                </p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- ===== Devices Section ===== -->
+        <div ng-show="main.tab === 'devices'" ng-controller="DevicesCtrl as vm">
+            <div class="page-header">
+                <h2>Devices Management</h2>
+            </div>
+
+            <div class="row toolbar">
+                <div class="col-sm-4">
+                    <input type="text" class="form-control" ng-model="vm.searchTerm"
+                           ng-keyup="$event.keyCode === 13 && vm.filterGrid()" placeholder="Search by ID or Name..." />
+                </div>
+                <div class="col-sm-2">
+                    <button class="btn btn-primary btn-block" ng-click="vm.filterGrid()">
+                        <span class="glyphicon glyphicon-search"></span> Search
+                    </button>
+                </div>
+                <div class="col-sm-2">
+                    <button class="btn btn-default btn-block" ng-click="vm.loadAll()">
+                        <span class="glyphicon glyphicon-refresh"></span> Reset
+                    </button>
+                </div>
+                <div class="col-sm-2 col-sm-offset-2">
+                    <button class="btn btn-success btn-block" ng-click="vm.openAddModal()">
+                        <span class="glyphicon glyphicon-plus"></span> Add
+                    </button>
+                </div>
+            </div>
+
+            <div class="table-scroll-region" role="region" aria-label="Loading devices" aria-live="polite" ng-if="vm.loading">
+                <table class="table table-bordered devices-grid">
+                    <thead>
+                        <tr>
+                            <th style="width:100px;">ID</th>
+                            <th>Name</th>
+                            <th style="width:120px;">Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr class="skeleton-row" ng-repeat="row in [1, 2, 3, 4, 5]">
+                            <td><div class="skeleton-box w-50"></div></td>
+                            <td><div class="skeleton-box w-50"></div></td>
+                            <td><div class="skeleton-box w-50"></div></td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+
+            <div class="table-scroll-region" role="region" aria-label="Devices table" tabindex="0" ng-if="!vm.loading">
+            <table class="table table-hover table-bordered devices-grid">
+                <thead>
+                    <tr>
+                        <th style="width:100px;">ID</th>
+                        <th>Name</th>
+                        <th style="width:120px;">Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr ng-repeat="d in vm.devices track by d.id">
+                        <td>{{ d.id }}</td>
+                        <td>{{ d.name }}</td>
+                        <td style="white-space: nowrap;">
+                            <div class="btn-group btn-group-xs">
+                                <button class="btn btn-default" ng-click="vm.openEditModal(d)" title="Edit"
+                                        aria-label="Edit device {{ d.name }}">
+                                    <span class="glyphicon glyphicon-pencil"></span>
+                                </button>
+                                <button class="btn btn-danger" ng-click="vm.deleteDevice(d)" title="Delete"
+                                        aria-label="Delete device {{ d.name }}">
+                                    <span class="glyphicon glyphicon-trash"></span>
+                                </button>
+                            </div>
+                        </td>
+                    </tr>
+                    <tr ng-if="vm.devices.length === 0">
+                        <td colspan="3"><div class="empty-state"><span class="glyphicon glyphicon-hdd" aria-hidden="true"></span><span>No devices found. Add a device to get started.</span></div></td>
+                    </tr>
+                </tbody>
+            </table>
+            </div>
+        </div>
+
+        <!-- ===== Clients Section ===== -->
+        <div ng-show="main.tab === 'clients'" ng-controller="ClientsCtrl as vm">
+            <div class="page-header">
+                <h2>Clients Management</h2>
+            </div>
+
+            <div class="row toolbar">
+                <div class="col-sm-3">
+                    <input type="text" class="form-control" ng-model="vm.nameFilter"
+                           ng-keyup="$event.keyCode === 13 && vm.filterGrid()" placeholder="Search by name..." />
+                </div>
+                <div class="col-sm-2">
+                    <client-type-selector selected-id="vm.typeFilter" placeholder="All Types">
+                    </client-type-selector>
+                </div>
+                <div class="col-sm-2">
+                    <button class="btn btn-primary btn-block" ng-click="vm.filterGrid()">
+                        <span class="glyphicon glyphicon-search"></span> Search
+                    </button>
+                </div>
+                <div class="col-sm-2">
+                    <button class="btn btn-default btn-block"
+                            ng-click="vm.loadAll(); vm.nameFilter=''; vm.typeFilter=null;">
+                        <span class="glyphicon glyphicon-refresh"></span> Reset
+                    </button>
+                </div>
+                <div class="col-sm-2 col-sm-offset-1">
+                    <button class="btn btn-success btn-block" ng-click="vm.openAddModal()">
+                        <span class="glyphicon glyphicon-plus"></span> Add
+                    </button>
+                </div>
+            </div>
+
+            <div class="table-scroll-region" role="region" aria-label="Loading clients" aria-live="polite" ng-if="vm.loading">
+                <table class="table table-bordered devices-grid devices-grid-clients">
+                    <thead>
+                        <tr>
+                            <th style="width:60px;">ID</th>
+                            <th>Name</th>
+                            <th style="width:120px;">Type</th>
+                            <th style="width:120px;">Birth Date</th>
+                            <th style="width:200px;">Reserved Phones</th>
+                            <th style="width:250px;">Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr class="skeleton-row" ng-repeat="row in [1, 2, 3, 4, 5]">
+                            <td><div class="skeleton-box w-50"></div></td>
+                            <td><div class="skeleton-box w-50"></div></td>
+                            <td><div class="skeleton-box w-50"></div></td>
+                            <td><div class="skeleton-box w-50"></div></td>
+                            <td><div class="skeleton-box w-50"></div></td>
+                            <td><div class="skeleton-box w-50"></div></td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+
+            <div class="table-scroll-region" role="region" aria-label="Clients table" tabindex="0" ng-if="!vm.loading">
+            <table class="table table-hover table-bordered devices-grid devices-grid-clients">
+                <thead>
+                    <tr>
+                        <th style="width:60px;">ID</th>
+                        <th>Name</th>
+                        <th style="width:120px;">Type</th>
+                        <th style="width:120px;">Birth Date</th>
+                        <th style="width:200px;">Reserved Phones</th>
+                        <th style="width:250px;">Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr ng-repeat="c in vm.clients track by c.id">
+                        <td>{{ c.id }}</td>
+                        <td>{{ c.name }}</td>
+                        <td>
+                            <span ng-if="c.type === 0">Individual</span>
+                            <span ng-if="c.type === 1">Organization</span>
+                        </td>
+                        <td>
+                            <span ng-if="c.birthDate"><span ng-if="c.birthDate">{{ c.birthDate | date:'dd/MM/yyyy'
+                                }}</span>
+                                <span ng-if="!c.birthDate" class="text-muted">—</span>
+                            </td>
+                            <td>
+                                <span ng-repeat="phone in vm.getReservedPhones(c.id)" class="label label-info"
+                                      style="margin-right: 5px; display: inline-block; margin-bottom: 2px;">
+                                    {{ phone }}
+                                </span>
+                                <span ng-if="vm.getReservedPhones(c.id).length === 0" class="text-muted">—</span>
+                            </td>
+                            <td style="white-space: nowrap;">
+                                <div class="btn-group btn-group-xs">
+                                    <button class="btn btn-default" ng-click="vm.openEditModal(c)" title="Edit"
+                                            aria-label="Edit client {{ c.name }}">
+                                        <span class="glyphicon glyphicon-pencil"></span>
+                                    </button>
+                                    <button class="btn btn-default" ng-click="vm.openReserveModal(c)" title="Reserve Phone"
+                                            aria-label="Reserve a phone number for {{ c.name }}">
+                                        <span class="glyphicon glyphicon-plus"></span>
+                                    </button>
+                                    <button class="btn btn-default" ng-click="vm.openUnreserveModal(c)"
+                                            ng-disabled="vm.getReservedPhones(c.id).length === 0" title="Unreserve Phone"
+                                            aria-label="Unreserve a phone number for {{ c.name }}">
+                                        <span class="glyphicon glyphicon-minus"></span>
+                                    </button>
+                                    <button class="btn btn-danger" ng-click="vm.deleteClient(c)" title="Delete Client"
+                                            aria-label="Delete client {{ c.name }}">
+                                        <span class="glyphicon glyphicon-trash"></span>
+                                    </button>
+                                </div>
+                            </td>
+                        
+                        </tr>
+                        <tr ng-if="vm.clients.length === 0">
+                            <td colspan="6"><div class="empty-state"><span class="glyphicon glyphicon-user" aria-hidden="true"></span><span>No clients found. Add a client to get started.</span></div></td>
+                        </tr>
+                    </tbody>
+                </table>
+                </div>
+            </div>
+
+            <!-- ===== Phone Numbers Section ===== -->
+            <div ng-show="main.tab === 'phonenumbers'" ng-controller="PhoneNumbersCtrl as vm">
+                <div class="page-header">
+                    <h2>Phone Numbers Management</h2>
+                </div>
+            
+                <div class="row toolbar">
+                    <div class="col-sm-3">
+                        <input type="text" class="form-control" ng-model="vm.numberFilter"
+                               ng-keyup="$event.keyCode === 13 && vm.filterGrid()" placeholder="Search by number..." />
+                    </div>
+                    <div class="col-sm-3">
+                        <device-selector selected-id="vm.deviceFilter" on-change="vm.filterGrid(deviceId)"
+                                         placeholder="All Devices">
+                        </device-selector>
+                    </div>
+                    <div class="col-sm-2">
+                        <button class="btn btn-primary btn-block" ng-click="vm.filterGrid()">
+                            <span class="glyphicon glyphicon-search"></span> Search
+                        </button>
+                    </div>
+                    <div class="col-sm-2">
+                        <button class="btn btn-default btn-block"
+                                ng-click="vm.loadAll(); vm.numberFilter=''; vm.deviceFilter=null;">
+                            <span class="glyphicon glyphicon-refresh"></span> Reset
+                        </button>
+                    </div>
+                    <div class="col-sm-2">
+                        <button class="btn btn-success btn-block" ng-click="vm.openAddModal()">
+                            <span class="glyphicon glyphicon-plus"></span> Add
+                        </button>
+                    </div>
+                </div>
+
+                <div class="table-scroll-region" role="region" aria-label="Loading phone numbers" aria-live="polite" ng-if="vm.loading">
+                    <table class="table table-bordered devices-grid devices-grid-phones">
+                        <thead>
+                            <tr>
+                                <th style="width:80px;">ID</th>
+                                <th>Number</th>
+                                <th>Device</th>
+                                <th style="width:120px;">Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr class="skeleton-row" ng-repeat="row in [1, 2, 3, 4, 5]">
+                                <td><div class="skeleton-box w-50"></div></td>
+                                <td><div class="skeleton-box w-50"></div></td>
+                                <td><div class="skeleton-box w-50"></div></td>
+                                <td><div class="skeleton-box w-50"></div></td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            
+                <div class="table-scroll-region" role="region" aria-label="Phone numbers table" tabindex="0" ng-if="!vm.loading">
+                <table class="table table-hover table-bordered devices-grid devices-grid-phones">
+                    <thead>
+                        <tr>
+                            <th style="width:80px;">ID</th>
+                            <th>Number</th>
+                            <th>Device</th>
+                            <th style="width:120px;">Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr ng-repeat="p in vm.phoneNumbers track by p.id">
+                            <td>{{ p.id }}</td>
+                            <td>{{ p.number }}</td>
+                            <td>{{ vm.deviceName(p.deviceId) }}</td>
+                            <td style="white-space: nowrap;">
+                                <div class="btn-group btn-group-xs">
+                                    <button class="btn btn-default" ng-click="vm.openEditModal(p)" title="Edit"
+                                            aria-label="Edit phone number {{ p.number }}">
+                                        <span class="glyphicon glyphicon-pencil"></span>
+                                    </button>
+                                    <button class="btn btn-danger" ng-click="vm.deletePhone(p)" title="Delete"
+                                            aria-label="Delete phone number {{ p.number }}">
+                                        <span class="glyphicon glyphicon-trash"></span>
+                                    </button>
+                                </div>
+                            </td>
+                        </tr>
+                        <tr ng-if="vm.phoneNumbers.length === 0">
+                            <td colspan="4"><div class="empty-state"><span class="glyphicon glyphicon-earphone" aria-hidden="true"></span><span>No phone numbers found. Add a phone number to get started.</span></div></td>
+                        </tr>
+                    </tbody>
+                </table>
+                </div>
+            </div>
+
+            <!-- ===== Reservations Section ===== -->
+            <div ng-show="main.tab === 'reservations'" ng-controller="ReservationsCtrl as vm">
+                <div class="page-header">
+                    <h2>Phone Number Reservations</h2>
+                </div>
+
+                <div class="row toolbar">
+                    <div class="col-sm-3">
+                        <client-selector selected-id="vm.clientFilter" placeholder="Select client">
+                        </client-selector>
+                    </div>
+                    <div class="col-sm-3">
+                        <phone-number-selector selected-id="vm.phoneFilter" placeholder="Select phone number">
+                        </phone-number-selector>
+                    </div>
+                    <div class="col-sm-2">
+                        <button class="btn btn-primary btn-block" ng-click="vm.filterGrid()">
+                            <span class="glyphicon glyphicon-search"></span> Search
+                        </button>
+                    </div>
+                    <div class="col-sm-2">
+                        <button class="btn btn-default btn-block"
+                                ng-click="vm.loadAll(); vm.clientFilter=null; vm.phoneFilter=null; vm.clearDashboardFilter();">
+                            <span class="glyphicon glyphicon-refresh"></span> Reset
+                        </button>
+                    </div>
+                </div>
+
+                <div class="dashboard-filter-notice" ng-if="vm.dashboardFilter">
+                    <span>Showing: {{ vm.dashboardFilterLabel }}</span>
+                    <button type="button" class="btn btn-default btn-sm"
+                            ng-click="vm.clearDashboardFilter()">Clear insight filter</button>
+                </div>
+
+                <div class="table-scroll-region" role="region" aria-label="Loading reservations" aria-live="polite" ng-if="vm.loading">
+                    <table class="table table-bordered devices-grid devices-grid-reservations">
+                        <thead>
+                            <tr>
+                                <th style="width:80px;">ID</th>
+                                <th>Client</th>
+                                <th>Phone Number</th>
+                                <th style="width:150px;">BED</th>
+                                <th style="width:150px;">EED</th>
+                                <th style="width:100px;">Status</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr class="skeleton-row" ng-repeat="row in [1, 2, 3, 4, 5]">
+                                <td><div class="skeleton-box w-50"></div></td>
+                                <td><div class="skeleton-box w-50"></div></td>
+                                <td><div class="skeleton-box w-50"></div></td>
+                                <td><div class="skeleton-box w-50"></div></td>
+                                <td><div class="skeleton-box w-50"></div></td>
+                                <td><div class="skeleton-box w-50"></div></td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+
+                <div class="table-scroll-region" role="region" aria-label="Reservations table" tabindex="0" ng-if="!vm.loading">
+                <table class="table table-hover table-bordered devices-grid devices-grid-reservations">
+                    <thead>
+                        <tr>
+                            <th style="width:80px;">ID</th>
+                            <th>Client</th>
+                            <th>Phone Number</th>
+                            <th style="width:150px;">BED</th>
+                            <th style="width:150px;">EED</th>
+                            <th style="width:100px;">Status</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr ng-repeat="r in vm.reservations | filter:vm.matchesDashboardFilter track by r.id">
+                            <td>{{ r.id }}</td>
+                            <td>{{ vm.clientName(r.clientId) }}</td>
+                            <td>{{ vm.phoneNumber(r.phoneNumberId) }}</td>
+                            <td>{{ r.bed | date:'dd/MM/yyyy' }}</td>
+                            <td>
+                                <span ng-if="r.eed">{{ r.eed | date:'dd/MM/yyyy' }}</span>
+                                <span ng-if="!r.eed" class="text-muted">—</span>
+                            </td>
+                            <td>
+                                <span class="label label-success" ng-if="vm.isActive(r)">Active</span>
+                                <span class="label label-default" ng-if="!vm.isActive(r)">Ended</span>
+                            </td>
+                        </tr>
+                        <tr ng-if="!vm.hasVisibleReservations()">
+                            <td colspan="6"><div class="empty-state"><span class="glyphicon glyphicon-calendar" aria-hidden="true"></span><span>No reservations match the selected filters.</span></div></td>
+                        </tr>
+                    </tbody>
+                </table>
+                </div>
+            </div>
+
+            <!-- ===== Clients Report Section ===== -->
+            <div ng-show="main.tab === 'clientsreport'" ng-controller="ClientsReportCtrl as vm">
+                <div class="page-header">
+                    <h2>Clients Report
+                        <small>Number of clients per type</small>
+                    </h2>
+                </div>
+
+                <div class="row toolbar">
+                    <div class="col-sm-3">
+                        <label>Client Type:</label>
+                        <client-type-selector selected-id="vm.typeFilter" placeholder="Select">
+                        </client-type-selector>
+                    </div>
+                    <div class="col-sm-2">
+                        <button class="btn btn-primary btn-block toolbar-action-button" ng-click="vm.filterGrid()">
+                            <span class="glyphicon glyphicon-search"></span> Search
+                        </button>
+                    </div>
+                    <div class="col-sm-2">
+                        <button class="btn btn-default btn-block toolbar-action-button" ng-click="vm.exportToCsv(vm.reportData)">
+                            <span class="glyphicon glyphicon-download-alt"></span> Export
+                        </button>
+                    </div>
+                </div>
+
+                <div ng-if="vm.loading" class="loading-state" role="status" aria-live="polite">
+                    <span class="loading-spinner" aria-hidden="true"></span> Loading client report...
+                </div>
+
+                <div class="table-scroll-region" role="region" aria-label="Clients report table" tabindex="0" ng-if="!vm.loading">
+                <table class="table table-hover table-bordered devices-grid devices-grid-clients-report">
+                    <thead>
+                        <tr>
+                            <th>Client Type</th>
+                            <th>Number of Clients</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr ng-repeat="r in vm.reportData track by $index">
+                            <td>{{ r.clientType }}</td>
+                            <td>{{ r.numberOfClients }}</td>
+                        </tr>
+                        <tr ng-if="vm.reportData.length === 0">
+                            <td colspan="2"><div class="empty-state"><span class="glyphicon glyphicon-stats" aria-hidden="true"></span><span>No client report data found.</span></div></td>
+                        </tr>
+                    </tbody>
+                </table>
+                </div>
+            </div>
+
+            <!-- ===== Devices Report Section ===== -->
+            <div ng-show="main.tab === 'devicesreport'" ng-controller="DevicesReportCtrl as vm">
+                <div class="page-header">
+                    <h2>Devices Report
+                        <small>Phone numbers status per device</small>
+                    </h2>
+                </div>
+
+                <div class="row toolbar">
+                    <div class="col-sm-3">
+                        <label>Device:</label>
+                        <select class="form-control" ng-model="vm.deviceFilter"
+                                ng-options="d.name as d.name for d in vm.allDevices">
+                            <option value="">Select device</option>
+                        </select>
+                    </div>
+                    <div class="col-sm-3">
+                        <label>Phone Reservation Status:</label>
+                        <select class="form-control" ng-model="vm.statusFilter">
+                            <option value="">Select</option>
+                            <option value="Reserved">Reserved</option>
+                            <option value="Unreserved">Unreserved</option>
+                        </select>
+                    </div>
+                    <div class="col-sm-2">
+                        <button class="btn btn-primary btn-block toolbar-action-button" ng-click="vm.filterGrid()">
+                            <span class="glyphicon glyphicon-search"></span> Search
+                        </button>
+                    </div>
+                    <div class="col-sm-2">
+                        <button class="btn btn-default btn-block toolbar-action-button" ng-click="vm.exportToCsv(vm.reportData)">
+                            <span class="glyphicon glyphicon-download-alt"></span> Export
+                        </button>
+                    </div>
+                </div>
+
+        
+
+                <div ng-if="vm.loading" class="loading-state" role="status" aria-live="polite">
+                    <span class="loading-spinner" aria-hidden="true"></span> Loading device report...
+                </div>
+
+                <div class="table-scroll-region" role="region" aria-label="Devices report table" tabindex="0" ng-if="!vm.loading">
+                <table class="table table-hover table-bordered devices-grid devices-grid-devices-report">
+                    <thead>
+                        <tr>
+                            <th>Device</th>
+                            <th>Phone Numbers Status</th>
+                            <th>Number of Phone Numbers</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr ng-repeat="r in vm.reportData track by $index">
+                            <td>{{ r.device }}</td>
+                            <td>{{ r.phoneNumbersStatus }}</td>
+                            <td>{{ r.numberOfPhoneNumbers }}</td>
+                        </tr>
+                        <tr ng-if="vm.reportData.length === 0">
+                            <td colspan="3"><div class="empty-state"><span class="glyphicon glyphicon-stats" aria-hidden="true"></span><span>No device report data matches the selected filters.</span></div></td>
+                        </tr>
+                    </tbody>
+                </table>
+                </div>
+            </div>
+
+        <section ng-show="main.tab === 'settings'" aria-labelledby="settingsHeading">
+            <div class="page-header">
+                <h2 id="settingsHeading">Admin Settings</h2>
+                <p class="text-muted">Customize your Reserva experience.</p>
+            </div>
+            <div class="settings-card">
+                <div class="settings-option">
+                    <div class="settings-option-copy">
+                        <h3>Navy mode</h3>
+                        <p class="text-muted">Use a dark navy color theme across the dashboard.</p>
+                    </div>
+                    <label class="theme-switch">
+                        <input type="checkbox"
+                               ng-model="main.darkMode"
+                               ng-change="main.setDarkMode(main.darkMode)"
+                               aria-label="Enable navy mode" />
+                        <span class="theme-switch-slider" aria-hidden="true"></span>
+                        <span class="sr-only">{{ main.darkMode ? 'Navy mode enabled' : 'Navy mode disabled' }}</span>
+                    </label>
+                </div>
+            </div>
+        </section>
+
+        <!-- Kept mounted with ng-show so drafts, requests and confirmations survive tab navigation. -->
+        <section class="ai-workspace" ng-show="main.tab === 'aiworkspace'"
+                 ng-controller="AIWorkspaceCtrl as chat" aria-labelledby="chatTitle">
+            <form class="chat-workspace-form" ng-submit="chat.send()">
+                <div class="chat-workspace-header">
+                    <div class="chat-header-identity">
+                        <span class="chat-assistant-icon" aria-hidden="true">
+                            <span class="glyphicon glyphicon-comment"></span>
+                        </span>
+                        <div>
+                            <h3 id="chatTitle" class="chat-workspace-title">AI Workspace</h3>
+                            <p class="chat-header-subtitle">Devices, clients &amp; reservations</p>
+                        </div>
+                    </div>
+                    <div class="chat-header-actions">
+                        <span class="chat-header-badge">RESERVA COPILOT</span>
+                        <span class="chat-session-note">Conversation kept while you switch tabs</span>
+                    </div>
+                </div>
+                <div class="chat-workspace-body">
+                    <div id="chat-messages" class="chat-messages" role="log" aria-live="polite"
+                         aria-labelledby="chatTitle">
+                        <div class="chat-message"
+                             ng-class="['chat-message-' + item.role, item.type === 'table' || item.type === 'summary' || item.type === 'actionPreview' ? 'chat-message-structured' : '',
+                                 item.isWelcome ? 'chat-message-welcome' : '']"
+                             ng-repeat="item in chat.messages track by $index"
+                             ng-show="!item.isWelcome || chat.messages.length === 1">
+                            <div class="chat-message-meta">
+                                <span class="glyphicon" ng-class="item.role === 'user' ? 'glyphicon-user' : 'glyphicon-comment'" aria-hidden="true"></span>
+                                <strong>{{ item.role === 'user' ? 'You' : 'Reserva Copilot' }}</strong>
+                                <time ng-if="item.createdAt">{{ item.createdAt | date:'shortTime' }}</time>
+                            </div>
+                            <div class="chat-welcome-heading" ng-if="item.isWelcome">
+                                <span class="chat-welcome-label">YOUR OPERATIONS COPILOT</span>
+                                <h2>What can we help you get done?</h2>
+                                <p>Explore your workspace, find answers, and review changes before applying them.</p>
+                            </div>
+                            <p class="chat-message-text" ng-if="!item.blocks && !item.isWelcome">{{ item.text }}</p>
+                            <div class="chat-response-block" ng-repeat="block in item.blocks track by $index">
+                                <h4 class="chat-result-title" ng-if="block.title">{{ block.title }}</h4>
+                                <p class="chat-message-text" ng-if="block.type === 'text'">{{ block.text }}</p>
+                                <dl class="chat-summary-grid" ng-if="block.type === 'summary'">
+                                    <div class="chat-summary-metric" ng-repeat="metric in block.items track by $index">
+                                        <dt>{{ metric.label }}</dt><dd>{{ metric.value }}</dd>
+                                    </div>
+                                </dl>
+                                <div class="chat-data-region" ng-if="block.type === 'table'" role="region" aria-label="Assistant response table" tabindex="0">
+                                    <table class="chat-data-table">
+                                        <caption class="sr-only">{{ block.title || 'Assistant response table' }}</caption>
+                                        <thead><tr><th scope="col" ng-repeat="heading in block.headings track by $index">{{ heading }}</th></tr></thead>
+                                        <tbody>
+                                            <tr ng-repeat="row in block.rows track by $index"><td ng-repeat="cell in row track by $index">{{ cell }}</td></tr>
+                                            <tr ng-if="!block.rows.length"><td ng-attr-colspan="{{ block.headings.length }}" class="chat-results-empty">{{ block.emptyMessage || 'No records found.' }}</td></tr>
+                                        </tbody>
+                                    </table>
+                                </div>
+                            </div>
+                            <div class="chat-suggestions"
+                                 ng-if="item.isWelcome && chat.messages.length === 1 && !chat.sending">
+                                <span class="chat-suggestions-label">Explore your workspace</span>
+                                <button class="chat-suggestion" type="button"
+                                        ng-repeat="suggestion in chat.suggestions"
+                                        ng-click="chat.send(suggestion)"
+                                        ng-disabled="chat.sending">
+                                    <span class="chat-suggestion-icon" aria-hidden="true">
+                                        <span class="glyphicon" ng-class="suggestion.icon"></span>
+                                    </span>
+                                    <span class="chat-suggestion-copy">
+                                        <strong>{{ suggestion.title }}</strong>
+                                        <span>{{ suggestion.description }}</span>
+                                    </span>
+                                    <span class="glyphicon glyphicon-chevron-right chat-suggestion-arrow"
+                                          aria-hidden="true"></span>
+                                </button>
+                            </div>
+                            <div class="chat-action-card"
+                                 ng-class="['chat-action-kind-' + item.action.kind,
+                                     item.action.isDestructive ? 'chat-action-destructive' : '']"
+                                 ng-if="item.action">
+                                <div class="chat-action-heading">
+                                    <span class="chat-action-icon" aria-hidden="true">
+                                        <span class="glyphicon"
+                                              ng-class="item.action.isDestructive ? 'glyphicon-warning-sign' : 'glyphicon-flash'"></span>
+                                    </span>
+                                    <div>
+                                        <div class="chat-action-type">
+                                            <span class="chat-action-operation">{{ item.action.operation }}</span>
+                                            <span>{{ item.action.entity }}</span>
+                                        </div>
+                                        <strong>{{ item.action.title }}</strong>
+                                        <p class="chat-review-note" ng-if="item.action.status === 'pending'">Review the details below before applying this change.</p>
+                                    </div>
+                                </div>
+                                <dl class="chat-action-details" ng-if="item.action.details.length">
+                                    <div ng-repeat="detail in item.action.details">
+                                        <dt>{{ detail.label }}</dt>
+                                        <dd>{{ detail.value }}</dd>
+                                    </div>
+                                </dl>
+                                <p class="chat-action-warning" ng-if="item.action.isDestructive">
+                                    This action may affect existing data.
+                                </p>
+                                <p class="chat-action-error" role="alert" ng-if="item.action.error">
+                                    {{ item.action.error }}
+                                </p>
+                                <div class="chat-action-buttons" ng-if="item.action.status === 'pending'">
+                                    <button class="chat-action-confirm" type="button"
+                                            ng-click="chat.confirmAction(item)">
+                                        <span class="glyphicon glyphicon-ok" aria-hidden="true"></span>
+                                        {{ item.action.operation }} {{ item.action.entity }}
+                                    </button>
+                                    <button class="chat-action-cancel" type="button"
+                                            ng-click="chat.cancelAction(item)">
+                                        Cancel
+                                    </button>
+                                </div>
+                                <div class="chat-action-status" ng-if="item.action.status === 'saving'" role="status">
+                                    <span class="chat-status-spinner" aria-hidden="true"></span>
+                                    Applying change...
+                                </div>
+                                <div class="chat-action-status chat-action-success"
+                                     ng-if="item.action.status === 'done'" role="status">
+                                    <span class="glyphicon glyphicon-ok-circle" aria-hidden="true"></span>
+                                    Change completed.
+                                </div>
+                                <div class="chat-action-status" ng-if="item.action.status === 'cancelled'" role="status">
+                                    Change cancelled.
+                                </div>
+                            </div>
+                            <div class="chat-response-footer" ng-if="item.role === 'assistant' && !item.isWelcome">
+                                <span class="chat-data-source" ng-if="item.loadedAt">Reserva data ? Loaded {{ item.loadedAt | date:'shortTime' }}</span>
+                                <button type="button" class="chat-copy-button" ng-click="chat.copyResponse(item)" aria-label="Copy response">
+                                    <span class="glyphicon glyphicon-copy" aria-hidden="true"></span> Copy
+                                </button>
+                                <span class="chat-copy-status" role="status">{{ item.copyState }}</span>
+                            </div>
+                        </div>
+                        <div class="chat-message chat-message-assistant chat-thinking" ng-if="chat.sending"
+                             role="status" aria-label="AI Assistant is thinking">
+                            <strong>AI Assistant</strong>
+                            <span class="chat-thinking-dots" aria-hidden="true">
+                                <span></span><span></span><span></span>
+                            </span>
+                        </div>
+                    </div>
+                    <div class="chat-composer-dock">
+                        <p class="chat-error-message" role="alert" ng-if="chat.errorMessage">
+                            <span class="glyphicon glyphicon-exclamation-sign" aria-hidden="true"></span>
+                            <span>{{ chat.errorMessage }}</span>
+                            <button type="button" class="chat-retry" ng-click="chat.retryLast()" ng-disabled="chat.sending" ng-if="chat.failedMessage">Retry message</button>
+                        </p>
+                        <label class="chat-composer-label" for="chatMessage">Ask Reserva Copilot</label>
+                        <div class="chat-composer">
+                            <textarea id="chatMessage" class="chat-input"
+                                      ng-model="chat.message" maxlength="4000" rows="1" chat-autogrow aria-describedby="chat-input-help"
+                                      placeholder="Ask about devices, clients, or reservations..."
+                                      aria-label="Message the AI assistant"
+                                      ng-keydown="chat.handleKeydown($event)"></textarea>
+                            <button class="chat-send-button" type="submit"
+                                    aria-label="{{ chat.sending ? 'Sending message' : 'Send message' }}"
+                                    title="{{ chat.sending ? 'Sending message' : 'Send message' }}"
+                                    ng-disabled="chat.sending || !chat.message.trim()">
+                                <span class="glyphicon"
+                                      ng-class="chat.sending ? 'glyphicon-hourglass' : 'glyphicon-send'"
+                                      aria-hidden="true"></span>
+                            </button>
+                        </div>
+                        <p class="chat-privacy-note" id="chat-input-help">
+                            Enter to send · Shift+Enter for a new line
+                            <span>Your messages and Reserva data are sent to Google Gemini. Avoid sharing sensitive information.</span>
+                        </p>
+                    </div>
+                </div>
+            </form>
+        </section>
+        </main>
+
+        <!-- ============ MODAL TEMPLATES ============ -->
+    
+        <!-- Device Modal -->
+        <script type="text/ng-template" id="deviceModal.html">
+                            <div class="modal-header">
+                                <h3 class="modal-title">{{ vm.modalTitle }}</h3>
+                            </div>
+                            <div class="modal-body">
+                                <div class="form-group">
+                                    <label>Name</label>
+                                    <input type="text" class="form-control"
+                                           ng-model="vm.modalDevice.name"
+                                           required maxlength="100"
+                                           placeholder="Enter device name"
+                                           ng-keyup="$event.keyCode === 13 && vm.modalDevice.name && vm.saveDevice()" />
+                                    <p class="help-block text-danger" role="alert" ng-if="vm.validationMessage">{{ vm.validationMessage }}</p>
+                                </div>
+                                <div class="form-group" ng-if="vm.isEditMode">
+                                    <label>ID</label>
+                                    <input type="text" class="form-control" ng-model="vm.modalDevice.id" disabled />
+                                </div>
+                            </div>
+                            <div class="modal-footer">
+                                <button class="btn btn-default" ng-click="vm.cancelModal()">Cancel</button>
+                                <button class="btn btn-primary" ng-click="vm.saveDevice()">Save</button>
+                            </div>
+        </script>
+
+        <!-- Client Modal -->
+        <script type="text/ng-template" id="clientModal.html">
+                            <div class="modal-header">
+                                <h3 class="modal-title">{{ vm.modalTitle }}</h3>
+                            </div>
+                            <div class="modal-body">
+                                <div class="form-group">
+                                    <label>Name</label>
+                                    <input type="text" class="form-control" ng-model="vm.modalClient.name"
+                                           required maxlength="100" placeholder="Enter client name" />
+                                </div>
+                                <div class="form-group">
+                                    <label>Type</label>
+                                    <client-type-selector selected-id="vm.modalClient.type" placeholder="-- Select Type --">
+                                    </client-type-selector>
+                                </div>
+                                <div class="form-group" ng-if="vm.modalClient.type === 0">
+                                    <label>Birth Date</label>
+                                    <input type="date" class="form-control"
+                                           ng-model="vm.modalClient.birthDate"
+                                           required max="{{ vm.maxBirthDate }}" />
+                                </div>
+                                <p class="help-block text-danger" role="alert" ng-if="vm.validationMessage">{{ vm.validationMessage }}</p>
+                        
+                            </div>
+                            <div class="modal-footer">
+                                <button class="btn btn-default" ng-click="vm.cancelModal()">Cancel</button>
+                                <button class="btn btn-primary" ng-click="vm.saveClient()">Save</button>
+                            </div>
+        </script>
+
+        <!-- Phone Number Modal -->
+        <script type="text/ng-template" id="phoneNumberModal.html">
+                            <div class="modal-header">
+                                <h3 class="modal-title">{{ vm.modalTitle }}</h3>
+                            </div>
+                            <div class="modal-body">
+                                <div class="form-group">
+                                    <label>Number</label>
+                                    <input type="tel" class="form-control" ng-model="vm.modalPhone.number"
+                                           required maxlength="8" pattern="[0-9]{8}"
+                                           placeholder="Enter 8-digit Lebanese phone number" autocomplete="tel" />
+                                </div>
+                                <p class="help-block text-danger" role="alert" ng-if="vm.validationMessage">{{ vm.validationMessage }}</p>
+                                <div class="form-group">
+                                    <label>Device</label>
+                                    <device-selector selected-id="vm.modalPhone.deviceId" placeholder="-- Select Device --">
+                                    </device-selector>
+                                </div>
+                            </div>
+                            <div class="modal-footer">
+                                <button class="btn btn-default" ng-click="vm.cancelModal()">Cancel</button>
+                                <button class="btn btn-primary" ng-click="vm.savePhone()">Save</button>
+                            </div>
+        </script>
+
+        <!-- Reserve Phone Modal -->
+        <script type="text/ng-template" id="reserveModal.html">
+                            <div class="modal-header">
+                                <h3 class="modal-title">Reserve Phone for {{ vm.data.clientName }}</h3>
+                            </div>
+                            <div class="modal-body">
+                                <div class="form-group">
+                                    <label>Available Phone Number</label>
+                                    <select class="form-control" ng-model="vm.data.phoneNumberId"
+                                            required
+                                            ng-options="p.id as p.number for p in vm.phones">
+                                        <option value="">-- Select Phone --</option>
+                                    </select>
+                                </div>
+                                <div class="form-group">
+                                    <label>Begin Date (BED)</label>
+                                    <input type="date" class="form-control" ng-model="vm.data.bed" required />
+                                </div>
+                                <p class="help-block text-danger" role="alert" ng-if="vm.validationMessage">{{ vm.validationMessage }}</p>
+                            </div>
+                            <div class="modal-footer">
+                                <button class="btn btn-default" ng-click="vm.cancel()">Cancel</button>
+                                <button class="btn btn-primary" ng-click="vm.save()">Reserve</button>
+                            </div>
+        </script>
+
+        <!-- ============ UNRESERVE MODAL TEMPLATE ============ -->
+        <script type="text/ng-template" id="unreserveModal.html">
+                        <div class="modal-header">
+                            <h3 class="modal-title">Unreserve Phone Number</h3>
+                        </div>
+                        <div class="modal-body">
+                            <p>Select the phone number you want to unreserve:</p>
+                            <div class="list-group">
+                                <a href="#" class="list-group-item" 
+                                   ng-repeat="r in vm.reservations"
+                                   ng-click="vm.selectedReservationId = r.id"
+                                   ng-class="{ 'active': vm.selectedReservationId === r.id }">
+               
+                                    <strong>{{ vm.getPhoneNumber(r.phoneNumberId) }}</strong>
+                                    <br />
+                                    <small class="text-muted">
+                                        Reserved on: {{ r.bed | date:'dd/MM/yyyy' }}
+                                    </small>
+                
+                                </a>
+                            </div>
+                        </div>
+                        <div class="modal-footer">
+                            <button class="btn btn-default" ng-click="vm.cancel()">Cancel</button>
+                            <button class="btn btn-danger" ng-click="vm.save()" ng-disabled="!vm.selectedReservationId">Unreserve</button>
+                        </div>
+        </script>
+
+        <script type="text/ng-template" id="changePasswordModal.html">
+            <form class="change-password-form" ng-submit="vm.save()">
+                <div class="modal-header">
+                    <h3 class="modal-title">Change Password</h3>
+                </div>
+                <div class="modal-body">
+                    <div class="form-group">
+                        <label for="currentPassword">Current Password</label>
+                        <div class="password-field">
+                            <input id="currentPassword" class="form-control" ng-attr-type="{{ vm.passwordVisibility.current ? 'text' : 'password' }}"
+                                   ng-model="vm.passwords.current" autocomplete="current-password"
+                                   maxlength="256" required />
+                            <button class="password-toggle" type="button"
+                                    ng-click="vm.passwordVisibility.current = !vm.passwordVisibility.current"
+                                    ng-attr-aria-label="{{ vm.passwordVisibility.current ? 'Hide current password' : 'Show current password' }}"
+                                    ng-attr-aria-pressed="{{ vm.passwordVisibility.current }}">
+                                <span class="glyphicon"
+                                      ng-class="vm.passwordVisibility.current ? 'glyphicon-eye-close' : 'glyphicon-eye-open'"
+                                      aria-hidden="true"></span>
+                            </button>
+                        </div>
+                    </div>
+                    <div class="form-group">
+                        <label for="newPassword">New Password</label>
+                        <div class="password-field">
+                            <input id="newPassword" class="form-control" ng-attr-type="{{ vm.passwordVisibility.new ? 'text' : 'password' }}"
+                                   ng-model="vm.passwords.new" autocomplete="new-password"
+                                   minlength="10" maxlength="256" required />
+                            <button class="password-toggle" type="button"
+                                    ng-click="vm.passwordVisibility.new = !vm.passwordVisibility.new"
+                                    ng-attr-aria-label="{{ vm.passwordVisibility.new ? 'Hide new password' : 'Show new password' }}"
+                                    ng-attr-aria-pressed="{{ vm.passwordVisibility.new }}">
+                                <span class="glyphicon"
+                                      ng-class="vm.passwordVisibility.new ? 'glyphicon-eye-close' : 'glyphicon-eye-open'"
+                                      aria-hidden="true"></span>
+                            </button>
+                        </div>
+                    </div>
+                    <div class="form-group">
+                        <label for="confirmNewPassword">Confirm New Password</label>
+                        <div class="password-field">
+                            <input id="confirmNewPassword" class="form-control" ng-attr-type="{{ vm.passwordVisibility.confirmation ? 'text' : 'password' }}"
+                                   ng-model="vm.passwords.confirmation" autocomplete="new-password"
+                                   minlength="10" maxlength="256" required />
+                            <button class="password-toggle" type="button"
+                                    ng-click="vm.passwordVisibility.confirmation = !vm.passwordVisibility.confirmation"
+                                    ng-attr-aria-label="{{ vm.passwordVisibility.confirmation ? 'Hide password confirmation' : 'Show password confirmation' }}"
+                                    ng-attr-aria-pressed="{{ vm.passwordVisibility.confirmation }}">
+                                <span class="glyphicon"
+                                      ng-class="vm.passwordVisibility.confirmation ? 'glyphicon-eye-close' : 'glyphicon-eye-open'"
+                                      aria-hidden="true"></span>
+                            </button>
+                        </div>
+                    </div>
+                    <p class="help-block text-danger" role="alert" ng-if="vm.errorMessage">
+                        {{ vm.errorMessage }}
+                    </p>
+                </div>
+                <div class="modal-footer">
+                    <button class="btn btn-default" type="button" ng-click="vm.cancel()">Cancel</button>
+                    <button class="btn btn-primary" type="submit" ng-disabled="vm.saving">
+                        {{ vm.saving ? 'Saving...' : 'Save' }}
+                    </button>
+                </div>
+            </form>
+        </script>
+
+
+
+    </body>
+
+</html>

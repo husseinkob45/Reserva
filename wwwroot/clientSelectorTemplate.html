@@ -1,0 +1,6 @@
+<select class="form-control"
+        ng-model="selectedId"
+        ng-change="changed()"
+        ng-options="c.id as c.name for c in clients">
+    <option value="">{{ placeholder || "-- Select Client --" }}</option>
+</select>

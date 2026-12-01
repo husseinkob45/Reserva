@@ -1,0 +1,37 @@
+﻿using DevicesApp.Models;
+using DevicesApp.Services;
+using System.Text.Json;
+
+static void Check(bool value, string message) { if (!value) throw new Exception(message); }
+var devices = new List<Device> { new() { Id = 1, Name = "Mixed" }, new() { Id = 2, Name = "Full" }, new() { Id = 3, Name = "Empty" } };
+var phones = new List<PhoneNumber> { new() { Id = 1, DeviceId = 1, Number = "A" }, new() { Id = 2, DeviceId = 1, Number = "B" }, new() { Id = 3, DeviceId = 2, Number = "C" } };
+var clients = new List<Client> { new() { Id = 1, Name = "<script>alert(1)</script>", Type = ClientType.Organization } };
+var reservations = new List<Reservation> {
+ new() { Id=1, PhoneNumberId=1, ClientId=1, BED=new DateTime(2026,1,1) },
+ new() { Id=2, PhoneNumberId=1, ClientId=1, BED=new DateTime(2026,1,1) }, // Duplicate active row must not count two reserved numbers.
+ new() { Id=3, PhoneNumberId=2, ClientId=1, BED=new DateTime(2026,1,1), EED=new DateTime(2026,1,2) },
+ new() { Id=4, PhoneNumberId=3, ClientId=1, BED=new DateTime(2026,1,1) }
+};
+var rows=ChatReadViews.GetDeviceAvailability(devices,phones,reservations);
+var mixed=rows.Single(d=>d.Id==1);Check(mixed.Status=="Available" && mixed.TotalNumbers==2 && mixed.ReservedNumbers==1 && mixed.AvailableNumbers==1,"Mixed device must remain available; ended reservations and duplicate active rows must not inflate counts.");
+Check(rows.Single(d=>d.Id==2).Status=="Fully reserved","Fully reserved status");
+Check(rows.Single(d=>d.Id==3).Status=="No phone numbers","Zero-number devices are not fully reserved");
+foreach(var view in ChatReadViews.Names.Where(n=>n!="none")) {
+ var result=ChatReadViews.Build(view,devices,clients,phones,reservations);
+ Check(result.Action is null && result.PendingAction is null,"Read results cannot propose or execute mutations");
+ Check(result.Blocks.Count>0,"Typed response blocks required");
+ var json=JsonSerializer.Serialize(result,new JsonSerializerOptions(JsonSerializerDefaults.Web));
+ Check(!json.Contains("<script>"),"Default JSON serializer escapes HTML text");
+ var empty=ChatReadViews.Build(view,[],[],[],[]);
+ Check(empty.Blocks.Where(b=>b.Type=="table").All(b=>b.Rows.Count==0 && b.EmptyMessage.Length>0),"Explicit empty states");
+}
+var status=ChatReadViews.Build("phoneNumbers",devices,clients,phones,reservations).Blocks.Single(b=>b.Type=="table");
+Check(status.Rows.Single(r=>r[0]=="B")[2]=="Available","Ended reservation releases phone number");
+var active=ChatReadViews.Build("activeReservations",devices,clients,phones,reservations);
+Check(active.Blocks.Single(b=>b.Type=="table").Rows.Count==3,"Active summaries include active reservation records");
+var dashboard=ChatReadViews.Build("dashboard",devices,clients,phones,reservations).Blocks.Single(b=>b.Type=="summary");
+Check(dashboard.Items.Single(i=>i.Label=="Active reservations").Value==3,"Dashboard counts reservation rows, not occupied phone numbers");
+Check(ChatReadViews.Match("Show me all devices and their availability")=="deviceAvailability","Canonical device prompt");
+Check(ChatReadViews.Match("Show me all devices and delete one") is null,"Mixed mutation request must not enter read shortcut");
+Check(ChatReadViews.Match("Show me availability for Mixed") is null,"Filtered requests must not be replaced with full inventory");
+Console.WriteLine("PASS: device availability, duplicate and ended reservations, no-number devices, all read views, empty states, summary counts, safe data serialization, and conservative routing.");

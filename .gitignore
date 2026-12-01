@@ -1,0 +1,6 @@
+**/bin/
+**/obj/
+.vs/
+Keys/*.xml
+.env
+appsettings.Local.json

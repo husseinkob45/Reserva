@@ -1,0 +1,98 @@
+/* Login-only presentation. Shared light/dark tokens come from styles.css. */
+body.reserva-login {
+    min-height: 100vh;
+    padding: 0;
+    margin: 0;
+    background: var(--dashboard-surface);
+    color: var(--dashboard-ink);
+    line-height: 1.5;
+}
+.reserva-login .auth-shell { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); min-height: 100vh; }
+.reserva-login .auth-brand {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 32px;
+    padding: clamp(28px, 4vh, 44px) clamp(32px, 5vw, 88px);
+    overflow: hidden;
+    color: #edf3ff;
+    background: radial-gradient(ellipse at 0 100%, #20545a66 0, transparent 65%), linear-gradient(145deg, var(--dashboard-sidebar) 25%, #142c40 75%, #173e47);
+}
+.reserva-login .auth-brand::after { content: ''; position: absolute; width: 440px; height: 440px; right: -280px; top: 80px; border: 1px solid #ffffff0d; border-radius: 50%; pointer-events: none; }
+.reserva-login .auth-wordmark { display: inline-flex; align-items: center; gap: 12px; align-self: flex-start; color: #fff; font-size: 25px; font-weight: 750; letter-spacing: -.8px; text-decoration: none; }
+.reserva-login .auth-monogram { display: grid; place-items: center; width: 38px; height: 40px; color: #fff; background: var(--dashboard-primary); border-radius: 11px; box-shadow: 4px 4px 0 #39c6a126; font-size: 26px; }
+.reserva-login .auth-brand-content { position: relative; z-index: 1; width: 100%; max-width: 490px; flex: 0 0 auto; }
+.reserva-login .auth-eyebrow { display: block; margin-bottom: 16px; color: var(--dashboard-primary); font-size: 10px; font-weight: 750; letter-spacing: 1.8px; }
+.reserva-login .auth-brand .auth-eyebrow { color: #68dbc6; }
+.reserva-login .auth-brand h2 { margin: 0 0 22px; color: #fff; font-size: clamp(32px, 3.4vw, 52px); line-height: 1.12; letter-spacing: -1.8px; font-weight: 700; }
+.reserva-login .auth-brand-content > p { max-width: 390px; color: #aebfd7; font-size: 15px; line-height: 1.8; }
+.reserva-login .auth-workspace { margin-top: 28px; padding: 18px 22px 8px; border: 1px solid #ffffff1c; border-radius: var(--dashboard-radius-lg); background: linear-gradient(135deg, #ffffff09, #39c6a105); box-shadow: 0 18px 40px #00000012; }
+.reserva-login .auth-workspace-title { display: flex; align-items: center; gap: 8px; margin-bottom: 14px; padding-bottom: 16px; border-bottom: 1px solid #ffffff12; font-size: 12px; font-weight: 600; }
+.reserva-login .auth-status-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--dashboard-accent); }
+.reserva-login .auth-workspace-detail { margin-left: auto; font-size: 8px; letter-spacing: 1.4px; color: #8fa4c3; }
+.reserva-login .auth-flow { display: flex; align-items: center; gap: 13px; margin-bottom: 13px; padding: 10px 0; }
+.reserva-login .auth-flow > .glyphicon:first-child { display: grid; place-items: center; width: 36px; height: 36px; background: #3979ef24; color: #8db4ff; border-radius: 9px; }
+.reserva-login .auth-flow:nth-child(3) > .glyphicon:first-child { color: #68dbc6; background: #39c6a11a; }
+.reserva-login .auth-flow > .glyphicon:last-child { margin-left: auto; font-size: 10px; color: #68dbc6; }
+.reserva-login .auth-flow strong, .reserva-login .auth-flow small { display: block; }
+.reserva-login .auth-flow strong { font-size: 12px; font-weight: 600; }
+.reserva-login .auth-flow small { margin-top: 3px; font-size: 10px; color: #aebfd7; }
+.reserva-login .auth-brand-footer { margin: 0; font-size: 11px; color: #aebfd7; }
+.reserva-login .auth-form-side { min-width: 0; display: flex; justify-content: center; align-items: center; padding: 40px; background: var(--dashboard-surface); }
+.reserva-login .auth-form-container { min-width: 0; width: 100%; max-width: 384px; animation: auth-enter .25s ease-out both; }
+.reserva-login .auth-heading { margin-bottom: 28px; }
+.reserva-login .auth-heading h1 { margin: 0 0 12px; font-size: 34px; font-weight: 750; letter-spacing: -1.2px; color: var(--dashboard-ink); }
+.reserva-login .auth-heading p { margin: 0; color: var(--dashboard-muted); font-size: 14px; }
+.reserva-login .auth-form .form-group { margin-bottom: 20px; }
+.reserva-login .auth-form label { display: block; margin-bottom: 8px; color: var(--dashboard-ink); font-size: 12px; font-weight: 650; }
+.reserva-login .auth-input { height: 50px; padding: 12px 14px; color: var(--dashboard-ink); background: var(--dashboard-surface-subtle); border: 1px solid color-mix(in srgb, var(--dashboard-muted) 60%, var(--dashboard-line)); border-radius: var(--dashboard-radius-sm); box-shadow: none; font-size: 14px; transition: border-color .15s, box-shadow .15s, background-color .15s; }
+.reserva-login .auth-input::placeholder { color: var(--dashboard-muted); opacity: 1; font-size: 13px; }
+.reserva-login .auth-input:focus { background: var(--dashboard-control-surface); border-color: var(--dashboard-primary); box-shadow: var(--dashboard-focus-ring); outline: 2px solid var(--dashboard-primary); outline-offset: 2px; }
+.reserva-login .auth-input.input-validation-error { border-color: var(--dashboard-danger); }
+.reserva-login .auth-password-field { position: relative; }
+.reserva-login .auth-password-field .auth-input { padding-right: 52px; }
+.reserva-login .password-toggle { position: absolute; top: 6px; right: 6px; display: grid; place-items: center; width: 38px; height: 38px; padding: 0; color: var(--dashboard-muted); background: transparent; border: 0; border-radius: 6px; }
+.reserva-login .password-toggle:hover { color: var(--dashboard-primary); background: var(--dashboard-surface-subtle); }
+.reserva-login .auth-submit { display: flex; align-items: center; justify-content: space-between; min-height: 50px; margin-top: 24px; padding: 12px 18px; color: #fff; background: #2768d8; border: 1px solid #2768d8; border-radius: var(--dashboard-radius-sm); font-size: 14px; font-weight: 650; box-shadow: 0 4px 12px #2768d820; transition: background .15s, box-shadow .15s; }
+.reserva-login .auth-submit:hover, .reserva-login .auth-submit:focus { background: #2058ba; border-color: #2058ba; color: #fff; box-shadow: 0 6px 18px #2768d830; }
+.reserva-login button:focus-visible, .reserva-login a:focus-visible { outline: 2px solid var(--dashboard-primary); outline-offset: 4px; }
+.reserva-login .auth-notice { margin: 0 0 24px; padding: 14px 16px; border: 1px solid var(--dashboard-line); border-left-width: 3px; border-radius: var(--dashboard-radius-sm); font-size: 13px; line-height: 1.6; overflow-wrap: anywhere; }
+.reserva-login .auth-notice-success { color: var(--dashboard-success); border-color: var(--dashboard-success); background: var(--dashboard-success-soft); }
+.reserva-login .auth-notice-error { color: var(--dashboard-danger); border-color: var(--dashboard-danger); background: var(--dashboard-danger-soft); }
+.reserva-login .validation-summary, .reserva-login .validation-summary ul { margin: 0; }
+.reserva-login .validation-summary ul { padding-left: 16px; }
+.reserva-login .auth-footer { margin: 20px 0 0; color: var(--dashboard-muted); font-size: 11px; text-align: center; }
+.reserva-login .auth-support-note { margin: 24px 0 0; padding-top: 20px; border-top: 1px solid var(--dashboard-line); color: var(--dashboard-muted); font-size: 11px; line-height: 1.7; text-align: center; }
+@keyframes auth-enter { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+@media (min-width: 1600px) { .reserva-login .auth-brand-content { align-self: center; } }
+@media (max-width: 900px) {
+    .reserva-login .auth-shell { grid-template-columns: minmax(0, .9fr) minmax(0, 1.1fr); }
+    .reserva-login .auth-brand { padding: 36px 28px; }
+    .reserva-login .auth-workspace { padding: 16px; }
+    .reserva-login .auth-workspace-detail { display: none; }
+    .reserva-login .auth-form-side { padding: 48px 28px; }
+}
+/* Keep the complete preview within common 1366x768 and 1280x720 laptop viewports.
+   Content stays in normal flow, so shorter windows can scroll without cropping. */
+@media (min-width: 681px) and (max-height: 800px) {
+    .reserva-login .auth-brand { gap: 24px; padding-top: 28px; padding-bottom: 28px; }
+    .reserva-login .auth-brand h2 { font-size: clamp(30px, 3vw, 42px); margin-bottom: 16px; }
+    .reserva-login .auth-brand-content > p { font-size: 14px; line-height: 1.6; }
+    .reserva-login .auth-workspace { margin-top: 22px; }
+    .reserva-login .auth-flow { margin-bottom: 8px; padding: 7px 0; }
+}
+@media (max-width: 680px) {
+    .reserva-login .auth-shell { grid-template-columns: minmax(0, 1fr); align-content: start; }
+    .reserva-login .auth-brand { gap: 30px; padding: 28px 24px 34px; }
+    .reserva-login .auth-brand-content { max-width: none; }
+    .reserva-login .auth-brand h2 { font-size: 32px; margin-bottom: 14px; }
+    .reserva-login .auth-brand-content > p { margin-bottom: 0; font-size: 13px; }
+    .reserva-login .auth-workspace, .reserva-login .auth-brand-footer { display: none; }
+    .reserva-login .auth-form-side { padding: 36px 24px; }
+    .reserva-login .auth-heading h1 { font-size: 30px; }
+}
+@media (prefers-reduced-motion: reduce) {
+    .reserva-login .auth-form-container { animation: none; }
+    .reserva-login .auth-input, .reserva-login .auth-submit { transition: none; }
+}

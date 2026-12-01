@@ -1,0 +1,26 @@
+<Project>
+  <PropertyGroup>
+    <BaseIntermediateOutputPath>$(MSBuildThisFileDirectory)../../.structured-tests/obj/</BaseIntermediateOutputPath>
+    <BaseOutputPath>$(MSBuildThisFileDirectory)../../.structured-tests/bin/</BaseOutputPath>
+  </PropertyGroup>
+  <Import Project="Sdk.props" Sdk="Microsoft.NET.Sdk" />
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="Checks.cs.txt" />
+    <Compile Include="../../Services/ChatReadViews.cs" Link="ChatReadViews.cs" />
+    <Compile Include="../../Models/ChatStructuredResponse.cs" Link="ChatStructuredResponse.cs" />
+    <Compile Include="../../Models/ChatRequest.cs" Link="ChatRequest.cs" />
+    <Compile Include="../../Models/Device.cs" Link="Device.cs" />
+    <Compile Include="../../Models/Client.cs" Link="Client.cs" />
+    <Compile Include="../../Models/ClientType.cs" Link="ClientType.cs" />
+    <Compile Include="../../Models/PhoneNumber.cs" Link="PhoneNumber.cs" />
+    <Compile Include="../../Models/Reservation.cs" Link="Reservation.cs" />
+  </ItemGroup>
+  <Import Project="Sdk.targets" Sdk="Microsoft.NET.Sdk" />
+</Project>
